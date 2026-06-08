@@ -5,6 +5,7 @@ import socketserver
 import json
 import os
 import random
+import logging
 from urllib.parse import urlparse, parse_qs
 
 # Устанавливаем рабочую директорию в папку со скриптом, чтобы пути к файлам всегда работали правильно
@@ -13,6 +14,16 @@ os.chdir(os.path.dirname(os.path.abspath(__file__)))
 # Настройки сервера
 PORT = 8000 # Порт, на котором будет работать наш локальный сервер (http://localhost:8000)
 DATA_FILE = os.path.join("server", "orders.json") # Путь к файлу, который выступает в роли нашей базы данных
+LOG_FILE = os.path.join("server", "server.log") # Путь к файлу логов
+
+# Настройка логирования
+logging.basicConfig(
+    filename=LOG_FILE,
+    level=logging.INFO,
+    format='%(asctime)s - %(levelname)s - %(message)s',
+    encoding='utf-8'
+)
+logging.info("Инициализация сервера...")
 
 # Функция для получения списка всех заказов
 def get_orders():
@@ -73,6 +84,7 @@ class APIHandler(http.server.SimpleHTTPRequestHandler):
                 # Получаем заказы из нашей функции и отправляем их клиенту (браузеру)
                 data = get_orders()
                 self.wfile.write(json.dumps(data, ensure_ascii=False).encode('utf-8'))
+                logging.info(f"Отправлен список заказов (всего: {len(data)})")
                 return
             else:
                 # Если action неизвестный, возвращаем ошибку 400
@@ -116,9 +128,11 @@ class APIHandler(http.server.SimpleHTTPRequestHandler):
                     self.send_header('Content-Type', 'application/json; charset=utf-8')
                     self.end_headers()
                     self.wfile.write(json.dumps({'success': True, 'order': new_order}, ensure_ascii=False).encode('utf-8'))
+                    logging.info(f"Создан новый заказ: {new_order['id']} (Товары: {len(new_order['items'])})")
                 except Exception as e:
                     self.send_response(500) # Если что-то сломалось, отправляем ошибку 500 (Ошибка сервера)
                     self.end_headers()
+                    logging.error(f"Ошибка при создании заказа: {e}")
                 return
                 
             # Если действие "обновить статус" (срабатывает, когда сотрудник в C# нажимает "Готово")
@@ -140,9 +154,11 @@ class APIHandler(http.server.SimpleHTTPRequestHandler):
                     
                     self.send_response(200) # Сообщаем что всё прошло успешно
                     self.end_headers()
+                    logging.info(f"Обновлен статус заказа {order_id} на '{status}'")
                 except Exception as e:
                     self.send_response(500)
                     self.end_headers()
+                    logging.error(f"Ошибка при обновлении статуса заказа: {e}")
                 return
 
         # Если адрес не найден, отдаем ошибку 404
@@ -155,4 +171,8 @@ socketserver.TCPServer.allow_reuse_address = True
 # Поднимаем сервер на порту 8000 и заставляем его работать бесконечно (serve_forever)
 with socketserver.TCPServer(("", PORT), APIHandler) as httpd:
     print(f"Сервер запущен на http://localhost:{PORT}")
-    httpd.serve_forever()
+    logging.info(f"Сервер запущен на порту {PORT}")
+    try:
+        httpd.serve_forever()
+    except KeyboardInterrupt:
+        logging.info("Сервер остановлен")
