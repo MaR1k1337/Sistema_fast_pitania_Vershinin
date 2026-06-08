@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Терминал оплаты | FastFood</title>
+    <style>
+        /* Основные цвета (CSS переменные) для удобства настройки дизайна */
+        :root {
+            --bg-color: #f8fafc;
+            --primary: #10b981;
+            /* Зеленый цвет для кнопок и рамок */
+            --primary-dark: #059669;
+            --text-dark: #1e293b;
+            --text-light: #64748b;
+        }
+
+        /* Центрируем терминал по центру экрана */
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f1f5f9;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+        }
+
+        /* Карточка самого терминала */
+        .terminal {
+            width: 450px;
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+            background: white;
+            border: 4px solid var(--primary);
+            border-radius: 2rem;
+            padding: 2rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1);
+            text-align: center;
+        }
+
+        h2 {
+            color: var(--primary);
+            font-size: 1.8rem;
+            margin-bottom: 2rem;
+            flex-shrink: 0;
+        }
+
+        /* Блок со списком блюд (добавлена прокрутка) */
+        .menu-items {
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+            overflow-y: auto;
+            padding-right: 10px;
+        }
+
+        /* Красивый скроллбар для меню */
+        .menu-items::-webkit-scrollbar {
+            width: 8px;
+        }
+        .menu-items::-webkit-scrollbar-track {
+            background: #f1f5f9;
+            border-radius: 4px;
+        }
+        .menu-items::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+
+        /* Стили для одной позиции (карточки блюда) */
+        .menu-item {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 1rem;
+            border: 2px solid #e2e8f0;
+            border-radius: 1rem;
+            cursor: pointer;
+            transition: all 0.2s; /* Плавная анимация при наведении */
+        }
+
+        .menu-item:hover {
+            border-color: var(--primary);
+            background: #f0fdf4;
+        }
+
+        /* Класс, который добавляется скриптом при выборе блюда */
+        .menu-item.selected {
+            border-color: var(--primary);
+            background: #dcfce7;
+        }
+
+        .icon {
+            font-size: 2rem;
+        }
+
+        .price {
+            font-weight: 700;
+            color: var(--text-dark);
+            font-size: 1.2rem;
+        }
+
+        /* Кнопка ОПЛАТИТЬ */
+        .btn-pay {
+            width: 100%;
+            background: var(--primary);
+            color: white;
+            border: none;
+            padding: 1.2rem;
+            border-radius: 1rem;
+            font-size: 1.5rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+
+        .btn-pay:hover {
+            background: var(--primary-dark);
+        }
+
+        /* Когда кнопка заблокирована (ничего не выбрано) */
+        .btn-pay:disabled {
+            background: #cbd5e1;
+            cursor: not-allowed;
+        }
+
+        /* Текст статуса заказа под кнопкой */
+        #status-msg {
+            margin-top: 1rem;
+            font-weight: 600;
+            min-height: 1.5rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <div class="terminal">
+        <h2>ТЕРМИНАЛ МЕНЮ</h2>
+
+        <!-- Список товаров. В onclick мы передаем элемент, название и цену для подсчета -->
+        <div class="menu-items">
+            <div class="menu-item" onclick="toggleItem(this, 'Бургер Классика', 350)">
+                <span class="icon">🍔</span>
+                <span class="name">Бургер "Классика"</span>
+                <span class="price">350 ₽</span>
+            </div>
+            <div class="menu-item" onclick="toggleItem(this, 'Двойной Чизбургер', 450)">
+                <span class="icon">🧀</span>
+                <span class="name">Чизбургер х2</span>
+                <span class="price">450 ₽</span>
+            </div>
+            <div class="menu-item" onclick="toggleItem(this, 'Пицца Маргарита', 550)">
+                <span class="icon">🍕</span>
+                <span class="name">Пицца Маргарита</span>
+                <span class="price">550 ₽</span>
+            </div>
+            <div class="menu-item" onclick="toggleItem(this, 'Картофель Фри', 150)">
+                <span class="icon">🍟</span>
+                <span class="name">Картофель Фри</span>
+                <span class="price">150 ₽</span>
+            </div>
+            <div class="menu-item" onclick="toggleItem(this, 'Хот-дог', 200)">
+                <span class="icon">🌭</span>
+                <span class="name">Хот-дог Нью-Йорк</span>
+                <span class="price">200 ₽</span>
+            </div>
+            <div class="menu-item" onclick="toggleItem(this, 'Наггетсы', 220)">
+                <span class="icon">🍗</span>
+                <span class="name">Наггетсы 6 шт.</span>
+                <span class="price">220 ₽</span>
+            </div>
+            <div class="menu-item" onclick="toggleItem(this, 'Кока-Кола', 120)">
+                <span class="icon">🥤</span>
+                <span class="name">Кока-Кола 0.5л</span>
+                <span class="price">120 ₽</span>
+            </div>
+            <div class="menu-item" onclick="toggleItem(this, 'Мороженое', 100)">
+                <span class="icon">🍦</span>
+                <span class="name">Мороженое Рожок</span>
+                <span class="price">100 ₽</span>
+            </div>
+        </div>
+
+        <!-- Блок с итоговой суммой (теперь виден всегда) -->
+        <div id="total-sum-container" style="margin-bottom: 1rem; font-size: 1.3rem; font-weight: bold; color: var(--text-dark);">
+            ИТОГО к оплате: <span id="total-sum-val">0</span> ₽
+        </div>
+
+        <!-- Кнопка оплаты изначально отключена (disabled) -->
+        <button id="pay-btn" class="btn-pay" onclick="makeOrder()" disabled>ОПЛАТИТЬ</button>
+        <!-- Сюда будем выводить сообщения о статусе заказа -->
+        <div id="status-msg"></div>
+    </div>
+
+    <!-- Основная логика работы терминала (JavaScript) -->
+    <script>
+        // Массив для хранения названий выбранных товаров
+        let selectedItems = [];
+        // Переменная для подсчета итоговой суммы заказа
+        let totalPrice = 0;
+
+        // Эта функция вызывается каждый раз, когда мы кликаем по блюду в меню
+        function toggleItem(el, name, price) {
+            // Переключаем CSS-класс "selected" (он подсвечивает рамку зеленым)
+            el.classList.toggle('selected');
+            
+            // Если мы только что выбрали блюдо (класс добавился)
+            if (el.classList.contains('selected')) {
+                selectedItems.push(name); // добавляем в список
+                totalPrice += price;      // прибавляем цену к общей сумме
+            } else {
+                // Если мы отменили выбор (класса больше нет)
+                selectedItems = selectedItems.filter(i => i !== name); // убираем из списка
+                totalPrice -= price;      // вычитаем цену
+            }
+            
+            const btn = document.getElementById('pay-btn');
+            const totalVal = document.getElementById('total-sum-val');
+            
+            // Обновляем число суммы на экране в любом случае
+            totalVal.innerText = totalPrice;
+            
+            // Проверяем: если выбрано хоть одно блюдо, то включаем кнопку
+            if (selectedItems.length > 0) {
+                btn.disabled = false; // разблокируем
+            } else {
+                // Если ничего не выбрано - блокируем
+                btn.disabled = true;
+            }
+        }
+
+        // Асинхронная функция для отправки нашего заказа на сервер
+        async function makeOrder() {
+            const btn = document.getElementById('pay-btn');
+            const msg = document.getElementById('status-msg');
+
+            // Защита: пока заказ отправляется, выключаем кнопку, чтобы не нажали дважды
+            btn.disabled = true;
+            msg.innerText = 'Обработка платежа...';
+            msg.style.color = 'var(--text-light)';
+
+            try {
+                // Делаем POST запрос к нашему API (серверу)
+                const response = await fetch('../server/api.php?action=add_order', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    // Упаковываем массив наших блюд в JSON
+                    body: JSON.stringify({ items: selectedItems })
+                });
+
+                // Ждем ответ от сервера в формате JSON
+                const result = await response.json();
+
+                // Если сервер ответил, что заказ успешно создан
+                if (result.success) {
+                    msg.innerText = `Заказ ${result.order.id} на сумму ${totalPrice} ₽ оплачен!`;
+                    msg.style.color = 'var(--primary-dark)';
+
+                    // После успешного заказа очищаем корзину и сбрасываем сумму
+                    selectedItems = [];
+                    totalPrice = 0;
+                    
+                    // Убираем зеленую подсветку (класс 'selected') со всех блюд
+                    document.querySelectorAll('.menu-item').forEach(i => i.classList.remove('selected'));
+                    
+                    // Обновляем цифру на ноль
+                    document.getElementById('total-sum-val').innerText = 0;
+                }
+            } catch (error) {
+                // Сработает, если сервер выключен или нет интернета
+                msg.innerText = 'Ошибка соединения с сервером';
+                msg.style.color = 'red';
+                btn.disabled = false; // даем возможность попробовать еще раз
+            }
+        }
+    </script>
+
+</body>
+
+</html>

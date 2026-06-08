@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="ru">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Очередь заказов | FastFood Vision</title>
+    <style>
+        :root {
+            --bg-color: #ffffff;
+            --accent-orange: #ff6a00;
+            /* Оранжевый цвет для готовящихся  */
+            --accent-green: #00962d;
+            /* Зеленый для готовых */
+            --text-main: #000000;
+            --text-dim: #94a3b8;
+        }
+
+        body {
+            margin: 0;
+            font-family: 'Arial', sans-serif;
+            background-color: var(--bg-color);
+            color: var(--text-main);
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+            overflow: hidden;
+        }
+
+        header {
+            padding: 1.5rem;
+            text-align: center;
+            border-bottom: 2px solid #f1f5f9;
+            background: #ffffff;
+        }
+
+        h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: 900;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: #1e293b;
+        }
+
+        h1 span {
+            color: var(--accent-orange);
+        }
+
+        .container {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            flex-grow: 1;
+        }
+
+        /* Убираем рамки и тени, делаем чистый сплит-экран */
+        .column {
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .preparing {
+            background-color: #ffffff;
+            border-right: 2px solid #e2e8f0;
+        }
+
+        .ready {
+            background-color: #f8fafc;
+            /* Слегка серый фон для правой части, чтобы визуально отделить */
+        }
+
+        .column-header {
+            font-size: 2.2rem;
+            font-weight: 800;
+            margin-bottom: 2rem;
+            padding-bottom: 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            /* Центрируем заголовки колонок */
+            border-bottom: 4px solid #e2e8f0;
+        }
+
+        .preparing .column-header {
+            color: var(--accent-orange);
+            border-bottom-color: var(--accent-orange);
+        }
+
+        .ready .column-header {
+            color: var(--accent-green);
+            border-bottom-color: var(--accent-green);
+        }
+
+        /* Выстраиваем заказы в один столбик (по одному на строчке) */
+        .order-list {
+            list-style: none;
+            padding: 0;
+            margin: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 1.2rem;
+            /* Отступ между плашками */
+        }
+
+        /* Делаем каждый заказ в виде красивой карточки */
+        .order-item {
+            background: #ffffff;
+            text-align: center;
+            font-size: 4rem;
+            font-weight: 900;
+            padding: 1.5rem;
+            border-radius: 1rem;
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            /* Легкая тень */
+            border-left: 8px solid transparent;
+            /* Место под цветную полоску слева */
+            animation: fadeIn 0.5s ease forwards;
+        }
+
+        .preparing .order-item {
+            color: #1e293b;
+            background: #f8fafc;
+            border-left-color: var(--accent-orange);
+        }
+
+        .ready .order-item {
+            color: #1e293b;
+            /* Сделали черным, чтобы не сливалось */
+            background: #f0fdf4;
+            border-left-color: var(--accent-green);
+            /* Добавляем пульсацию для готовых заказов, чтобы привлекать внимание */
+            animation: fadeIn 0.5s ease forwards, pulseReady 2s infinite;
+        }
+
+        @keyframes pulseReady {
+            0% {
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            }
+
+            50% {
+                box-shadow: 0 0 15px rgba(0, 150, 45, 0.4);
+            }
+
+            100% {
+                box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: scale(0.9);
+            }
+
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .empty-msg {
+            color: var(--text-dim);
+            font-style: italic;
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 2rem;
+            font-size: 1.5rem;
+        }
+    </style>
+</head>
+
+<body>
+
+    <header>
+        <h1>Табло электронной очереди FastFood</h1>
+    </header>
+
+    <div class="container">
+        <section class="column preparing">
+            <div class="column-header">
+                <span>В процессе приготовления</span>
+            </div>
+            <div id="preparing-list" class="order-list">
+                <!-- Заказы в процессе -->
+            </div>
+        </section>
+
+        <section class="column ready">
+            <div class="column-header">
+                <span>Готовы к выдаче!</span>
+            </div>
+            <div id="ready-list" class="order-list">
+                <!-- Готовые заказы -->
+            </div>
+        </section>
+    </div>
+
+    <script>
+        // URL нашего API для получения списка заказов
+        const API_URL = '../server/api.php?action=get_orders';
+
+        // Асинхронная функция для запроса данных с сервера
+        async function fetchOrders() {
+            try {
+                // Делаем GET запрос к серверу
+                const response = await fetch(API_URL);
+                // Преобразуем ответ из формата JSON в обычный объект/массив JavaScript
+                const data = await response.json();
+                // Вызываем функцию обновления интерфейса, передавая ей полученные заказы
+                updateUI(data);
+            } catch (error) {
+                console.error('Ошибка при получении данных:', error);
+            }
+        }
+
+        // Вспомогательная функция для синхронизации списка на экране с данными сервера
+        // container - это колонка (div), orders - массив заказов, statusClass - просто статус
+        function syncList(container, orders, statusClass) {
+            // Если массив заказов пустой, то очищаем колонку
+            if (orders.length === 0) {
+                container.innerHTML = `<div class="empty-msg"></div>`;
+                return;
+            }
+
+            // Убираем сообщение о пустоте, если оно есть
+            const emptyMsg = container.querySelector('.empty-msg');
+            if (emptyMsg) emptyMsg.remove();
+
+            // Получаем id (номера) заказов, которые УЖЕ отображаются на экране
+            const currentIds = Array.from(container.children).map(el => el.dataset.id);
+            // Получаем id заказов, которые ПРИШЛИ с сервера
+            const newIds = orders.map(o => o.id);
+
+            // Шаг 1: Удаляем с экрана те заказы, которых больше нет на сервере
+            Array.from(container.children).forEach(el => {
+                if (!newIds.includes(el.dataset.id)) {
+                    el.remove();
+                }
+            });
+
+            // Шаг 2: Добавляем на экран новые заказы, которых там еще не было
+            orders.forEach(o => {
+                if (!currentIds.includes(o.id)) {
+                    // Создаем новый HTML-элемент (div)
+                    const div = document.createElement('div');
+                    div.className = 'order-item'; // Назначаем класс для стилей
+                    div.dataset.id = o.id;        // Сохраняем id в атрибут data-id
+                    div.innerText = o.id;         // Выводим текст (номер заказа) внутрь div
+                    container.appendChild(div);   // Добавляем готовый элемент в колонку
+                }
+            });
+        }
+
+        // Главная функция обновления колонок "В процессе" и "Готовы"
+        function updateUI(orders) {
+            // Находим колонки по их ID
+            const preparingContainer = document.getElementById('preparing-list');
+            const readyContainer = document.getElementById('ready-list');
+
+            // Фильтруем массив: берем только те заказы, что имеют статус cooking (готовятся)
+            const preparing = orders.filter(o => o.status === 'cooking');
+            // Фильтруем массив: берем только те заказы, что имеют статус ready (готовы)
+            const ready = orders.filter(o => o.status === 'ready');
+
+            // Обновляем визуальные списки
+            syncList(preparingContainer, preparing, 'cooking');
+            syncList(readyContainer, ready, 'ready');
+        }
+
+        // Механизм "Коротких опросов" (Short Polling)
+        // Запускаем таймер: каждые 3000 мс (3 секунды) запрашиваем свежие данные у сервера
+        setInterval(fetchOrders, 3000);
+
+        // Делаем первый запрос сразу при открытии страницы, не дожидаясь 3 секунд
+        fetchOrders(); 
+    </script>
+
+</body>
+
+</html>
