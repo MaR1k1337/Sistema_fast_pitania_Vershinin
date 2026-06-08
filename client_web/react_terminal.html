@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>React Терминал Заказов</title>
+    <!-- Подключаем React, ReactDOM и Babel через CDN для работы без Node.js/Vite -->
+    <script src="https://unpkg.com/react@18/umd/react.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js" crossorigin></script>
+    <script src="https://unpkg.com/babel-standalone@6/babel.min.js"></script>
+    <style>
+        body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; background-color: #f0f2f5; margin: 0; padding: 20px; }
+        .container { max-width: 800px; margin: 0 auto; background: white; padding: 20px; border-radius: 8px; box-shadow: 0 2px 4px rgba(0,0,0,0.1); }
+        h1 { color: #1a1a1a; text-align: center; }
+        .order-card { background: #fff; border: 1px solid #ddd; padding: 15px; margin-bottom: 10px; border-radius: 5px; display: flex; justify-content: space-between; align-items: center; }
+        .status-cooking { color: #d97706; font-weight: bold; }
+        .status-ready { color: #16a34a; font-weight: bold; }
+        button { background-color: #2563eb; color: white; border: none; padding: 10px 15px; border-radius: 5px; cursor: pointer; }
+        button:hover { background-color: #1d4ed8; }
+    </style>
+</head>
+<body>
+
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // Главный компонент на React
+        function OrderApp() {
+            const [orders, setOrders] = useState([]);
+            const [loading, setLoading] = useState(true);
+
+            // Функция для загрузки заказов с нашего бэкенда (Python сервера)
+            const fetchOrders = () => {
+                fetch('http://localhost:8000/server/api.php?action=get_orders')
+                    .then(res => res.json())
+                    .then(data => {
+                        setOrders(data);
+                        setLoading(false);
+                    })
+                    .catch(err => {
+                        console.error('Ошибка загрузки:', err);
+                        setLoading(false);
+                    });
+            };
+
+            // Запускаем загрузку при старте и каждые 3 секунды
+            useEffect(() => {
+                fetchOrders();
+                const interval = setInterval(fetchOrders, 3000);
+                return () => clearInterval(interval);
+            }, []);
+
+            if (loading) return <div className="container"><h2>Загрузка заказов...</h2></div>;
+
+            return (
+                <div className="container">
+                    <h1>Заказы (React Версия)</h1>
+                    <div>
+                        {orders.map(order => (
+                            <div key={order.id} className="order-card">
+                                <div>
+                                    <h3>Заказ #{order.id}</h3>
+                                    <p>Состав: {order.items.join(', ') || 'Пусто'}</p>
+                                </div>
+                                <div className={order.status === 'cooking' ? 'status-cooking' : 'status-ready'}>
+                                    {order.status === 'cooking' ? '⏳ Готовится' : '✅ Готово'}
+                                </div>
+                            </div>
+                        ))}
+                    </div>
+                </div>
+            );
+        }
+
+        // Рендерим компонент в div с id="root"
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<OrderApp />);
+    </script>
+
+</body>
+</html>
